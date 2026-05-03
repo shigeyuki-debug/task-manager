@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タスク管理</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #2c3e50;
+      color: white;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 { font-size: 1.2rem; }
+
+    .date { font-size: 0.85rem; opacity: 0.8; }
+
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 2px solid #e0e0e0;
+      overflow-x: auto;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 12px 8px;
+      text-align: center;
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 3px solid transparent;
+      color: #888;
+    }
+
+    .tab.active {
+      color: #2c3e50;
+      border-bottom-color: #2c3e50;
+      font-weight: bold;
+    }
+
+    .container { padding: 16px; max-width: 600px; margin: 0 auto; }
+
+    .priority-section { margin-bottom: 20px; }
+
+    .priority-label {
+      font-size: 0.75rem;
+      font-weight: bold;
+      padding: 4px 10px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+
+    .p0 .priority-label { background: #e74c3c; color: white; }
+    .p1 .priority-label { background: #e67e22; color: white; }
+    .p2 .priority-label { background: #3498db; color: white; }
+    .p3 .priority-label { background: #95a5a6; color: white; }
+
+    .task-item {
+      background: white;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      transition: opacity 0.2s;
+    }
+
+    .task-item.done { opacity: 0.45; }
+
+    .task-item.done .task-name { text-decoration: line-through; color: #aaa; }
+
+    .task-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #ccc;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .task-item.done .task-check {
+      background: #27ae60;
+      border-color: #27ae60;
+      color: white;
+    }
+
+    .task-name { flex: 1; font-size: 0.95rem; }
+
+    .task-type-badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .type-daily { background: #eaf4ff; color: #2980b9; }
+    .type-deadline { background: #fff0f0; color: #c0392b; }
+    .type-someday { background: #f0f0f0; color: #777; }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+
+    .delete-btn:hover { color: #e74c3c; }
+
+    .add-form {
+      background: white;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .add-form h3 { font-size: 0.95rem; margin-bottom: 12px; color: #555; }
+
+    .form-row { margin-bottom: 10px; }
+
+    .form-row label { font-size: 0.8rem; color: #777; display: block; margin-bottom: 4px; }
+
+    .form-row input, .form-row select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    .form-row input:focus, .form-row select:focus {
+      outline: none;
+      border-color: #2c3e50;
+    }
+
+    .form-cols { display: flex; gap: 10px; }
+    .form-cols .form-row { flex: 1; }
+
+    .add-btn {
+      width: 100%;
+      padding: 11px;
+      background: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .add-btn:hover { background: #34495e; }
+
+    .empty-msg {
+      text-align: center;
+      color: #bbb;
+      font-size: 0.9rem;
+      padding: 30px 0;
+    }
+
+    .summary-card {
+      background: white;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .summary-card h3 { font-size: 0.9rem; color: #777; margin-bottom: 10px; }
+
+    .progress-bar {
+      height: 10px;
+      background: #eee;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #27ae60;
+      border-radius: 5px;
+      transition: width 0.3s;
+    }
+
+    .progress-text { font-size: 0.85rem; color: #555; text-align: right; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .stat-item {
+      background: #f8f8f8;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-num { font-size: 1.6rem; font-weight: bold; color: #2c3e50; }
+    .stat-label { font-size: 0.75rem; color: #888; margin-top: 2px; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>タスク管理</h1>
+  <span class="date" id="today-date"></span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('list')">一覧</div>
+  <div class="tab" onclick="showTab('add')">追加</div>
+  <div class="tab" onclick="showTab('summary')">達成状況</div>
+</div>
+
+<div class="container">
+
+  <div id="tab-list">
+    <div id="task-list"></div>
+  </div>
+
+  <div id="tab-add" class="hidden">
+    <div class="add-form">
+      <h3>タスクを追加する</h3>
+      <div class="form-row">
+        <label>タスク名</label>
+        <input type="text" id="input-name" placeholder="例：ゴルフ練習">
+      </div>
+      <div class="form-cols">
+        <div class="form-row">
+          <label>優先度</label>
+          <select id="input-priority">
+            <option value="0">0（最優先）</option>
+            <option value="1" selected>1（高）</option>
+            <option value="2">2（中）</option>
+            <option value="3">3（低）</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>種類</label>
+          <select id="input-type">
+            <option value="daily">毎日</option>
+            <option value="deadline">期限あり</option>
+            <option value="someday" selected>いつか</option>
+          </select>
+        </div>
+      </div>
+      <button class="add-btn" onclick="addTask()">追加する</button>
+    </div>
+  </div>
+
+  <div id="tab-summary" class="hidden">
+    <div class="summary-card">
+      <h3>今日の達成率</h3>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-text" id="progress-text"></div>
+    </div>
+    <div class="summary-card">
+      <div class="stats-grid" id="stats-grid"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'taskmanager_v1';
+  const TYPE_LABELS = { daily: '毎日', deadline: '期限あり', someday: 'いつか' };
+
+  function loadTasks() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
+  }
+
+  function saveTasks(tasks) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }
+
+  function addTask() {
+    const name = document.getElementById('input-name').value.trim();
+    if (!name) { alert('タスク名を入力してください'); return; }
+    const tasks = loadTasks();
+    tasks.push({
+      id: Date.now(),
+      name,
+      priority: parseInt(document.getElementById('input-priority').value),
+      type: document.getElementById('input-type').value,
+      done: false,
+      createdAt: new Date().toISOString()
+    });
+    saveTasks(tasks);
+    document.getElementById('input-name').value = '';
+    renderAll();
+    showTab('list');
+  }
+
+  function toggleDone(id) {
+    const tasks = loadTasks();
+    const t = tasks.find(t => t.id === id);
+    if (t) t.done = !t.done;
+    saveTasks(tasks);
+    renderAll();
+  }
+
+  function deleteTask(id) {
+    if (!confirm('このタスクを削除しますか？')) return;
+    saveTasks(loadTasks().filter(t => t.id !== id));
+    renderAll();
+  }
+
+  function renderList() {
+    const tasks = loadTasks();
+    const container = document.getElementById('task-list');
+    if (tasks.length === 0) {
+      container.innerHTML = '<p class="empty-msg">タスクがありません。<br>「追加」タブから追加してください。</p>';
+      return;
+    }
+    let html = '';
+    for (let p = 0; p <= 3; p++) {
+      const group = tasks.filter(t => t.priority === p);
+      if (group.length === 0) continue;
+      html += `<div class="priority-section p${p}"><span class="priority-label">優先度 ${p}</span>`;
+      group.forEach(t => {
+        html += `
+        <div class="task-item ${t.done ? 'done' : ''}">
+          <div class="task-check" onclick="toggleDone(${t.id})">${t.done ? '✓' : ''}</div>
+          <span class="task-name">${escHtml(t.name)}</span>
+          <span class="task-type-badge type-${t.type}">${TYPE_LABELS[t.type]}</span>
+          <button class="delete-btn" onclick="deleteTask(${t.id})">×</button>
+        </div>`;
+      });
+      html += '</div>';
+    }
+    container.innerHTML = html;
+  }
+
+  function renderSummary() {
+    const tasks = loadTasks();
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    const pct = total === 0 ? 0 : Math.round(done / total * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-text').textContent = `${done} / ${total} 件完了（${pct}%）`;
+    const daily = tasks.filter(t => t.type === 'daily').length;
+    const deadline = tasks.filter(t => t.type === 'deadline').length;
+    document.getElementById('stats-grid').innerHTML = `
+      <div class="stat-item"><div class="stat-num">${total}</div><div class="stat-label">タスク合計</div></div>
+      <div class="stat-item"><div class="stat-num" style="color:#27ae60">${done}</div><div class="stat-label">完了</div></div>
+      <div class="stat-item"><div class="stat-num" style="color:#2980b9">${daily}</div><div class="stat-label">毎日タスク</div></div>
+      <div class="stat-item"><div class="stat-num" style="color:#c0392b">${deadline}</div><div class="stat-label">期限ありタスク</div></div>`;
+  }
+
+  function renderAll() { renderList(); renderSummary(); }
+
+  function showTab(name) {
+    ['list', 'add', 'summary'].forEach((t, i) => {
+      document.getElementById('tab-' + t).classList.add('hidden');
+      document.querySelectorAll('.tab')[i].classList.remove('active');
+    });
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    document.querySelectorAll('.tab')[['list','add','summary'].indexOf(name)].classList.add('active');
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function setDate() {
+    const d = new Date();
+    document.getElementById('today-date').textContent = `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;
+  }
+
+  function initSampleData() {
+    if (loadTasks().length > 0) return;
+    const samples = [
+      { name: '資金管理（投資検討）', priority: 0, type: 'someday' },
+      { name: 'そうじ、片付け、整理整頓', priority: 0, type: 'daily' },
+      { name: '仕事探し', priority: 1, type: 'someday' },
+      { name: '妻との対話', priority: 1, type: 'daily' },
+      { name: 'ゴルフ練習', priority: 1, type: 'daily' },
+      { name: 'ヨガ、呼吸法', priority: 1, type: 'daily' },
+      { name: 'AI学習', priority: 1, type: 'daily' },
+      { name: '舞の予備校決定', priority: 1, type: 'deadline' },
+      { name: '九州旅行検討', priority: 2, type: 'someday' },
+      { name: 'サブスク管理（解約）', priority: 2, type: 'someday' },
+      { name: 'プログラミング学習', priority: 3, type: 'daily' },
+      { name: '大腸カメラ', priority: 3, type: 'deadline' },
+    ];
+    saveTasks(samples.map((s, i) => ({ id: Date.now() + i, ...s, done: false, createdAt: new Date().toISOString() })));
+  }
+
+  setDate();
+  initSampleData();
+  renderAll();
+</script>
+</body>
+</html>
